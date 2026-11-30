@@ -55,6 +55,7 @@ tg() {
     --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=$1" \
     "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" || echo "telegram send failed"
 }
+[ "${TEST_ALERT:-false}" = "true" ] && tg "✅ Внешний монитор подключён: проверка снаружи раз в 10 минут, сообщение придёт только при сбое и при восстановлении."
 if [ "$cur" != "$prev" ]; then
   if [ "$cur" = ok ]; then
     tg "🟢 Внешний монитор: всё снова доступно снаружи."

@@ -2,7 +2,12 @@ name: probe
 on:
   schedule:
     - cron: '*/10 * * * *'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: 'Send a test Telegram message'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: write   # keepalive: re-enable this scheduled workflow (GitHub pauses schedules after 60 days without commits)
@@ -26,6 +31,7 @@ jobs:
           TARGETS: ${{ secrets.TARGETS }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
+          TEST_ALERT: ${{ inputs.test_alert }}
         run: bash check.sh
       - name: Save state
         if: always()
