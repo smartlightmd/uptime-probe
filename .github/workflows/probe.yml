@@ -1,0 +1,41 @@
+name: probe
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write   # keepalive: re-enable this scheduled workflow (GitHub pauses schedules after 60 days without commits)
+concurrency:
+  group: probe
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore last state
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: probe-state-${{ github.run_id }}
+          restore-keys: probe-state-
+      - name: Probe
+        env:
+          TARGETS: ${{ secrets.TARGETS }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: bash check.sh
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: probe-state-${{ github.run_id }}
+      - name: Keepalive (weekly)
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u%H%M)" \< "10010" ]; then gh workflow enable probe.yml -R "$GITHUB_REPOSITORY" && echo "keepalive ok"; fi
